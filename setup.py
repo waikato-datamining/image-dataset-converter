@@ -46,6 +46,7 @@ setup(
         "simple_palette_utils",
         "opencv-python",
         "pycocotools",
+        "pyyaml",
     ],
     version="0.1.0",
     author='Peter Reutemann',

@@ -12,7 +12,7 @@ usage: to-yolo-od [-h] [-l {DEBUG,INFO,WARNING,ERROR,CRITICAL}]
                   [--split_group SPLIT_GROUP] -o OUTPUT [--image_subdir DIR]
                   [--labels_subdir DIR] [-p] [--categories [CATEGORIES ...]]
                   [--labels LABELS] [--labels_csv LABELS_CSV]
-                  [--annotations_only]
+                  [--dataset_yaml DATASET_YAML] [--annotations_only]
 
 Saves the bounding box/polygon definitions in YOLO .txt format. By default,
 places images in the 'images' subdir and the annotations in 'labels'.
@@ -58,6 +58,11 @@ options:
   --labels_csv LABELS_CSV
                         The CSV file (no path) to write the label mapping to
                         (index and label) (default: None)
+  --dataset_yaml DATASET_YAML
+                        The YAML file (no path) to write the dataset
+                        configuration to. When splitting the dataset, this
+                        gets output above the split directories. (default:
+                        None)
   --annotations_only    Outputs only the annotations. (default: False)
 ```
 

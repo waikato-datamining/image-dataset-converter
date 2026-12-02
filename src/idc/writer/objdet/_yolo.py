@@ -1,5 +1,6 @@
 import argparse
 import os
+import yaml
 from collections import OrderedDict
 from typing import List
 
@@ -14,7 +15,7 @@ class YoloObjectDetectionWriter(SplittableStreamWriter, AnnotationsOnlyWriter, I
     def __init__(self, output_dir: str = None,
                  image_subdir: str = None, labels_subdir: str = None, categories: List[str] = None,
                  use_polygon_format: bool = False, labels: str = None, labels_csv: str = None,
-                 annotations_only: bool = None,
+                 dataset_yaml: str = None, annotations_only: bool = None,
                  split_names: List[str] = None, split_ratios: List[int] = None, split_group: str = None,
                  logger_name: str = None, logging_level: str = LOGGING_WARNING):
         """
@@ -30,12 +31,14 @@ class YoloObjectDetectionWriter(SplittableStreamWriter, AnnotationsOnlyWriter, I
         :type categories: str
         :param use_polygon_format: whether to use the polygon format
         :type use_polygon_format: bool
-        :param labels: the text file with the comma-separated list of labels
+        :param labels: the text file with the comma-separated list of labels (no path)
         :type labels: str
-        :param labels_csv: the CSV file to write the label mapping to (index and label)
+        :param labels_csv: the CSV file to write the label mapping to (index and label, no path)
         :type labels_csv: str
         :param annotations_only: whether to output only the annotations and not the images
         :type annotations_only: bool
+        :param dataset_yaml: the yaml to store the dataset configuration in (no path)
+        :type: dataset_yaml: str
         :param split_names: the names of the splits, no splitting if None
         :type split_names: list
         :param split_ratios: the integer ratios of the splits (must sum up to 100)
@@ -55,6 +58,7 @@ class YoloObjectDetectionWriter(SplittableStreamWriter, AnnotationsOnlyWriter, I
         self.use_polygon_format = use_polygon_format
         self.labels = labels
         self.labels_csv = labels_csv
+        self.dataset_yaml = dataset_yaml
         self.annotations_only = annotations_only
         self._label_mapping = None  # label -> index
         self._output_dirs = None
@@ -92,6 +96,7 @@ class YoloObjectDetectionWriter(SplittableStreamWriter, AnnotationsOnlyWriter, I
         parser.add_argument("--categories", type=str, help="The predefined order of categories.", required=False, nargs="*")
         parser.add_argument("--labels", type=str, default=None, help="The text file (no path) with the comma-separated list of labels", required=False)
         parser.add_argument("--labels_csv", type=str, default=None, help="The CSV file (no path) to write the label mapping to (index and label)", required=False)
+        parser.add_argument("--dataset_yaml", type=str, default=None, help="The YAML file (no path) to write the dataset configuration to. When splitting the dataset, this gets output above the split directories.", required=False)
         add_annotations_only_writer_param(parser)
         return parser
 
@@ -110,6 +115,7 @@ class YoloObjectDetectionWriter(SplittableStreamWriter, AnnotationsOnlyWriter, I
         self.use_polygon_format = ns.use_polygon_format
         self.labels = ns.labels
         self.labels_csv = ns.labels_csv
+        self.dataset_yaml = ns.dataset_yaml
         self.annotations_only = ns.annotations_only
 
     def accepts(self) -> List:
@@ -211,6 +217,22 @@ class YoloObjectDetectionWriter(SplittableStreamWriter, AnnotationsOnlyWriter, I
         Finishes the processing, e.g., for closing files or databases.
         """
         super().finalize()
+
+        # dataset configuration?
+        if self.dataset_yaml is not None:
+            dataset = dict()
+            if self.splitter is None:
+                dataset["train"] = os.path.join(".", self.image_subdir)
+            else:
+                for split in self.split_names:
+                    dataset[split] = os.path.join(".", split, self.image_subdir)
+            dataset["names"] = dict()
+            for label, index in self._label_mapping.items():
+                dataset["names"][index] = label
+            path = os.path.join(self.session.expand_variables(self.output_dir), self.dataset_yaml)
+            self.logger().info("Writing dataset configuration to: %s" % path)
+            with open(path, "w") as fp:
+                yaml.safe_dump(dataset, fp)
 
         for sub_dir in self._output_dirs:
             # labels
