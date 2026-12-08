@@ -7,10 +7,10 @@ from wai.logging import LOGGING_WARNING
 from kasperl.api import make_list, SplittableStreamWriter, AnnotationsOnlyWriter, \
     add_annotations_only_writer_param
 from idc.api import DepthData, depth_to_grayscale
-from seppl.variables import InputBasedVariableSupporter, variable_list
+from seppl.variables import InputBasedVariableSupporter, variable_list, MetaDataBasedVariableSupporter
 
 
-class GrayscaleDepthInfoWriter(SplittableStreamWriter, AnnotationsOnlyWriter, InputBasedVariableSupporter):
+class GrayscaleDepthInfoWriter(SplittableStreamWriter, AnnotationsOnlyWriter, InputBasedVariableSupporter, MetaDataBasedVariableSupporter):
 
     def __init__(self, output_dir: str = None,
                  image_path_rel: str = None, annotations_only: bool = None,
@@ -124,7 +124,7 @@ class GrayscaleDepthInfoWriter(SplittableStreamWriter, AnnotationsOnlyWriter, In
         :param data: the data to write (single record or iterable of records)
         """
         for item in make_list(data):
-            sub_dir = self.session.expand_variables(self.output_dir)
+            sub_dir = self.session.expand_variables(self.output_dir, metadata=item.get_metadata())
             if self.splitter is not None:
                 split = self.splitter.next(item=item.image_name)
                 sub_dir = os.path.join(sub_dir, split)

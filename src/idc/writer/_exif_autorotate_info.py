@@ -5,10 +5,10 @@ from wai.logging import LOGGING_WARNING
 
 from idc.api import ImageData, exif_orientation_str
 from kasperl.api import make_list, StreamWriter
-from seppl.variables import InputBasedVariableSupporter, variable_list
+from seppl.variables import InputBasedVariableSupporter, variable_list, MetaDataBasedVariableSupporter
 
 
-class ExifAutorotateInfoWriter(StreamWriter, InputBasedVariableSupporter):
+class ExifAutorotateInfoWriter(StreamWriter, InputBasedVariableSupporter, MetaDataBasedVariableSupporter):
 
     def __init__(self, output_file: str = None,
                  logger_name: str = None, logging_level: str = LOGGING_WARNING):
@@ -84,7 +84,7 @@ class ExifAutorotateInfoWriter(StreamWriter, InputBasedVariableSupporter):
             if self.output_file is None:
                 print("%s: %s" % (item.image_name, orientation_str))
             else:
-                path = self.session.expand_variables(self.output_file)
+                path = self.session.expand_variables(self.output_file, metadata=item.get_metadata())
                 self.logger().info("Writing info to: %s" % path)
                 with open(path, "w") as fp:
                     fp.write(orientation_str + "\n")

@@ -8,10 +8,10 @@ from kasperl.api import make_list, SplittableStreamWriter, \
     AnnotationsOnlyWriter, add_annotations_only_writer_param
 from idc.api import ImageSegmentationData, imgseg_to_indexedpng
 from simple_palette_utils import generate_palette_list, PALETTE_AUTO, palettes
-from seppl.variables import InputBasedVariableSupporter, variable_list
+from seppl.variables import InputBasedVariableSupporter, variable_list, MetaDataBasedVariableSupporter
 
 
-class IndexedPngImageSegmentationWriter(SplittableStreamWriter, AnnotationsOnlyWriter, InputBasedVariableSupporter):
+class IndexedPngImageSegmentationWriter(SplittableStreamWriter, AnnotationsOnlyWriter, InputBasedVariableSupporter, MetaDataBasedVariableSupporter):
 
     def __init__(self, output_dir: str = None,
                  image_path_rel: str = None, palette: str = None, annotations_only: bool = None, background: int = None,
@@ -123,7 +123,7 @@ class IndexedPngImageSegmentationWriter(SplittableStreamWriter, AnnotationsOnlyW
         :param data: the data to write (single record or iterable of records)
         """
         for item in make_list(data):
-            sub_dir = self.session.expand_variables(self.output_dir)
+            sub_dir = self.session.expand_variables(self.output_dir, item.get_metadata())
             if self.splitter is not None:
                 split = self.splitter.next(item=item.image_name)
                 sub_dir = os.path.join(sub_dir, split)

@@ -2,14 +2,14 @@
 
 * accepts: str, list
 
-Deletes the files associate with the file names it receives. Placeholders in the file names get expanded automatically.
+Deletes the files associate with the file names it receives. Variables in the file names get expanded automatically.
 
 ```
 usage: delete-files [-h] [-l {DEBUG,INFO,WARNING,ERROR,CRITICAL}]
                     [-N LOGGER_NAME] [--skip]
 
-Deletes the files associate with the file names it receives. Placeholders in
-the file names get expanded automatically.
+Deletes the files associate with the file names it receives. Variables in the
+file names get expanded automatically.
 
 options:
   -h, --help            show this help message and exit

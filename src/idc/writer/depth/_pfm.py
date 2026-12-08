@@ -3,7 +3,7 @@ import os
 from typing import List
 
 from PIL import Image
-from seppl.variables import InputBasedVariableSupporter, variable_list
+from seppl.variables import InputBasedVariableSupporter, variable_list, MetaDataBasedVariableSupporter
 from wai.logging import LOGGING_WARNING
 
 from kasperl.api import make_list, SplittableStreamWriter, AnnotationsOnlyWriter, \
@@ -11,7 +11,7 @@ from kasperl.api import make_list, SplittableStreamWriter, AnnotationsOnlyWriter
 from idc.api import DepthData
 
 
-class PFMDepthInfoWriter(SplittableStreamWriter, AnnotationsOnlyWriter, InputBasedVariableSupporter):
+class PFMDepthInfoWriter(SplittableStreamWriter, AnnotationsOnlyWriter, InputBasedVariableSupporter, MetaDataBasedVariableSupporter):
 
     def __init__(self, output_dir: str = None,
                  image_path_rel: str = None, annotations_only: bool = None,
@@ -111,7 +111,7 @@ class PFMDepthInfoWriter(SplittableStreamWriter, AnnotationsOnlyWriter, InputBas
         :param data: the data to write (single record or iterable of records)
         """
         for item in make_list(data):
-            sub_dir = self.session.expand_variables(self.output_dir)
+            sub_dir = self.session.expand_variables(self.output_dir, metadata=item.get_metadata())
             if self.splitter is not None:
                 split = self.splitter.next(item=item.image_name)
                 sub_dir = os.path.join(sub_dir, split)

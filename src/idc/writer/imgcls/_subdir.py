@@ -5,10 +5,10 @@ from typing import List
 from wai.logging import LOGGING_WARNING
 from kasperl.api import make_list, SplittableStreamWriter
 from idc.api import ImageClassificationData
-from seppl.variables import InputBasedVariableSupporter, variable_list
+from seppl.variables import InputBasedVariableSupporter, variable_list, MetaDataBasedVariableSupporter
 
 
-class SubDirWriter(SplittableStreamWriter, InputBasedVariableSupporter):
+class SubDirWriter(SplittableStreamWriter, InputBasedVariableSupporter, MetaDataBasedVariableSupporter):
 
     def __init__(self, output_dir: str = None,
                  split_names: List[str] = None, split_ratios: List[int] = None, split_group: str = None,
@@ -87,7 +87,7 @@ class SubDirWriter(SplittableStreamWriter, InputBasedVariableSupporter):
         :param data: the data to write (single record or iterable of records)
         """
         for item in make_list(data):
-            sub_dir = self.session.expand_variables(self.output_dir)
+            sub_dir = self.session.expand_variables(self.output_dir, metadata=item.get_metadata())
             if self.splitter is not None:
                 split = self.splitter.next(item=item.image_name)
                 sub_dir = os.path.join(sub_dir, split)

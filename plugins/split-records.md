@@ -9,7 +9,8 @@ Splits the incoming records into the specified split ratios by setting a meta-da
 usage: split-records [-h] [-l {DEBUG,INFO,WARNING,ERROR,CRITICAL}]
                      [-N LOGGER_NAME] [--skip]
                      [-r SPLIT_RATIOS [SPLIT_RATIOS ...]]
-                     [-n SPLIT_NAMES [SPLIT_NAMES ...]] [-f FIELD]
+                     [-n SPLIT_NAMES [SPLIT_NAMES ...]] [-t {stream,batch}]
+                     [-f FIELD]
 
 Splits the incoming records into the specified split ratios by setting a meta-
 data value (default: split).
@@ -30,6 +31,8 @@ options:
                         The split names to use for the generated splits, get
                         stored in the meta-data under the specified key.
                         (default: None)
+  -t {stream,batch}, --splitter_type {stream,batch}
+                        The type of splitter to use. (default: stream)
   -f FIELD, --field FIELD
                         The meta-data field to use for storing the split
                         (default: split)

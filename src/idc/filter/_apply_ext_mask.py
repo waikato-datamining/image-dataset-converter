@@ -5,7 +5,7 @@ from typing import List
 
 from PIL import Image
 from seppl.io import BatchFilter
-from seppl.variables import InputBasedVariableSupporter
+from seppl.variables import InputBasedVariableSupporter, MetaDataBasedVariableSupporter
 from wai.logging import LOGGING_WARNING
 
 from kasperl.api import make_list, flatten_list, safe_deepcopy
@@ -14,7 +14,7 @@ from idc.api import add_apply_to_param, APPLY_TO_IMAGE, APPLY_TO_ANNOTATIONS, AP
 from idc.api import load_image_from_file, ImageSegmentationData, DepthData
 
 
-class ApplyExternalMask(BatchFilter, InputBasedVariableSupporter):
+class ApplyExternalMask(BatchFilter, InputBasedVariableSupporter, MetaDataBasedVariableSupporter):
     """
     Applies the binary mask loaded from an external PNG file with the same name.
     """
@@ -84,7 +84,7 @@ class ApplyExternalMask(BatchFilter, InputBasedVariableSupporter):
         :rtype: argparse.ArgumentParser
         """
         parser = super()._create_argparser()
-        parser.add_argument("-m", "--mask_dir", type=str, help="The directory with the binary PNG masks to load from, can contain placeholders.", default=None, required=True)
+        parser.add_argument("-m", "--mask_dir", type=str, help="The directory with the binary PNG masks to load from, can contain variables.", default=None, required=True)
         parser.add_argument("--lenient", action="store_true", help="Missing mask files or incorrect file formats will not generate an error when set.")
         add_apply_to_param(parser, default=APPLY_TO_BOTH)
         return parser
@@ -123,7 +123,7 @@ class ApplyExternalMask(BatchFilter, InputBasedVariableSupporter):
         result = []
 
         for item in make_list(data):
-            path = self.session.expand_variables(self.mask_dir)
+            path = self.session.expand_variables(self.mask_dir, metadata=item.get_metadata())
             path = os.path.join(path, os.path.splitext(os.path.basename(self.session.current_input))[0] + ".png")
             if not os.path.exists(path) or not os.path.isfile(path):
                 if self.lenient:

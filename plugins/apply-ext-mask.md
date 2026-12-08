@@ -23,7 +23,7 @@ options:
                         (default: False)
   -m MASK_DIR, --mask_dir MASK_DIR
                         The directory with the binary PNG masks to load from,
-                        can contain placeholders. (default: None)
+                        can contain variables. (default: None)
   --lenient             Missing mask files or incorrect file formats will not
                         generate an error when set. (default: False)
   -a {both,image,annotations}, --apply_to {both,image,annotations}
@@ -41,3 +41,4 @@ Available variables:
 * `{INPUT_EXT}`: The extension of the current input (incl dot), i.e., `.txt` of input `/some/where/file.txt`.
 * `{INPUT_PARENT_PATH}`: The directory part of the parent directory of the current input, i.e., `/some` of input `/some/where/file.txt`.
 * `{INPUT_PARENT_NAME}`: The name of the parent directory of the current input, i.e., `where` of input `/some/where/file.txt`.
+* `{METADATA:FIELD}`: expands to the value of the meta-data field `FIELD`
