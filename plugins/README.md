@@ -122,6 +122,7 @@
 * [to-data](to-data.md)
 * [to-grayscale-dp](to-grayscale-dp.md)
 * [to-grayscale-is](to-grayscale-is.md)
+* [to-image-dims](to-image-dims.md)
 * [to-indexed-png-is](to-indexed-png-is.md)
 * [to-instance-png-od](to-instance-png-od.md)
 * [to-layer-segments-is](to-layer-segments-is.md)
