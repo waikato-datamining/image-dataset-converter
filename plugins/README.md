@@ -32,6 +32,7 @@
 * [watch-dir](watch-dir.md)
 
 ## Filters
+* [add-annotations-from-file](add-annotations-from-file.md)
 * [annotations-from-storage](annotations-from-storage.md)
 * [annotations-to-metadata](annotations-to-metadata.md)
 * [annotations-to-storage](annotations-to-storage.md)

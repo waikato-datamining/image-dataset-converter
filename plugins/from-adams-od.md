@@ -8,6 +8,7 @@ Loads the bounding box and/or polygon definitions from the associated .report fi
 usage: from-adams-od [-h] [-l {DEBUG,INFO,WARNING,ERROR,CRITICAL}]
                      [-N LOGGER_NAME] [-i [INPUT ...]] [-I [INPUT_LIST ...]]
                      [--resume_from RESUME_FROM] [-p PREFIX]
+                     [--annotations_only]
 
 Loads the bounding box and/or polygon definitions from the associated .report
 file.
@@ -33,6 +34,7 @@ options:
   -p PREFIX, --prefix PREFIX
                         The field prefix in the .report files that identifies
                         bbox/polygon object definitions (default: Object.)
+  --annotations_only    Reads only the annotations. (default: False)
 ```
 
 Available variables:

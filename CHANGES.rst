@@ -59,6 +59,9 @@ Changelog
 - added support for metadata-based variables to some writers and filters via the `seppl.variables.MetaDataBasedVariableSupporter` mixin
 - added `to-image-dims` writer that collects image dimensions and outputs them either per image or as summary statistics
   (output format is either text or csv, to stdout or the specified file)
+- `from-adams-od` can now load just the annotations (using a dummy 1x1 pixels image)
+- added `add-annotations-from-file` filter that allows adding annotations from other files to the ones passing through,
+  uses the image name as lookup
 
 
 0.1.0 (2025-10-31)

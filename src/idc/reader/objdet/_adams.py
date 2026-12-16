@@ -1,19 +1,21 @@
 import argparse
+import os.path
 from typing import List, Iterable, Union
 
+from PIL import Image
 from wai.logging import LOGGING_WARNING
 from wai.common.adams.imaging.locateobjects import LocatedObjects
 from wai.common.file.report import loadf
 from seppl.variables import VariableSupporter, variable_list
 from seppl.io import locate_files
-from kasperl.api import Reader
+from kasperl.api import Reader, AnnotationsOnlyReader, add_annotations_only_reader_param
 from idc.api import ObjectDetectionData, locate_image
 
 
-class AdamsObjectDetectionReader(Reader, VariableSupporter):
+class AdamsObjectDetectionReader(Reader, AnnotationsOnlyReader, VariableSupporter):
 
     def __init__(self, source: Union[str, List[str]] = None, source_list: Union[str, List[str]] = None,
-                 prefix: str = "Object.", resume_from: str = None,
+                 prefix: str = "Object.", resume_from: str = None, annotations_only: bool = None,
                  logger_name: str = None, logging_level: str = LOGGING_WARNING):
         """
         Initializes the reader.
@@ -24,6 +26,8 @@ class AdamsObjectDetectionReader(Reader, VariableSupporter):
         :type prefix: str
         :param resume_from: the file to resume from (glob)
         :type resume_from: str
+        :param annotations_only: whether to read only the annotations and not the images
+        :type annotations_only: bool
         :param logger_name: the name to use for the logger
         :type logger_name: str
         :param logging_level: the logging level to use
@@ -34,6 +38,7 @@ class AdamsObjectDetectionReader(Reader, VariableSupporter):
         self.source_list = source_list
         self.prefix = prefix
         self.resume_from = resume_from
+        self.annotations_only = annotations_only
         self._inputs = None
         self._current_input = None
 
@@ -67,6 +72,7 @@ class AdamsObjectDetectionReader(Reader, VariableSupporter):
         parser.add_argument("-I", "--input_list", type=str, help="Path to the text file(s) listing the report files to use; " + variable_list(obj=self), required=False, nargs="*")
         parser.add_argument("--resume_from", type=str, help="Glob expression matching the file to resume from, e.g., '*/012345.report'", required=False)
         parser.add_argument("-p", "--prefix", metavar="PREFIX", type=str, default="Object.", help="The field prefix in the .report files that identifies bbox/polygon object definitions", required=False)
+        add_annotations_only_reader_param(parser)
         return parser
 
     def _apply_args(self, ns: argparse.Namespace):
@@ -81,6 +87,7 @@ class AdamsObjectDetectionReader(Reader, VariableSupporter):
         self.source_list = ns.input_list
         self.prefix = ns.prefix
         self.resume_from = ns.resume_from
+        self.annotations_only = ns.annotations_only
 
     def generates(self) -> List:
         """
@@ -98,6 +105,8 @@ class AdamsObjectDetectionReader(Reader, VariableSupporter):
         super().initialize()
         if self.prefix is None:
             raise Exception("No prefix defined!")
+        if self.annotations_only is None:
+            self.annotations_only = False
         self._inputs = None
 
     def read(self) -> Iterable:
@@ -125,14 +134,27 @@ class AdamsObjectDetectionReader(Reader, VariableSupporter):
         if len(meta) == 0:
             meta = None
 
-        image = locate_image(self._current_input)
-        if image is None:
-            self.logger().warning("No associated image found: %s" % self._current_input)
-            self._current_input = None
-            return None
+        if self.annotations_only:
+            image = None
+            image_name = locate_image(self._current_input)
+            if image_name is None:
+                # create fake
+                image_name = os.path.splitext(os.path.basename(self._current_input))[0] + ".jpg"
+            else:
+                # strip path
+                image_name = os.path.basename(image_name)
+            pil_image = Image.new("RGB", (1, 1))
+        else:
+            image = locate_image(self._current_input)
+            image_name = None
+            pil_image = None
+            if image is None:
+                self.logger().warning("No associated image found: %s" % self._current_input)
+                self._current_input = None
+                return None
 
         self._current_input = None
-        yield ObjectDetectionData(source=image, annotation=annotations, metadata=meta)
+        yield ObjectDetectionData(source=image, image_name=image_name, image=pil_image, annotation=annotations, metadata=meta)
         return None
 
     def has_finished(self) -> bool:
