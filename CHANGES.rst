@@ -62,6 +62,7 @@ Changelog
 - `from-adams-od` can now load just the annotations (using a dummy 1x1 pixels image)
 - added `add-annotations-from-file` filter that allows adding annotations from other files to the ones passing through,
   uses the image name as lookup
+- `from-opex-od` can now load just the annotations (using a dummy 1x1 pixels image)
 
 
 0.1.0 (2025-10-31)
