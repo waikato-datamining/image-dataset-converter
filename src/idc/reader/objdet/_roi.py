@@ -1,20 +1,22 @@
 import argparse
 import csv
+import os
 from typing import List, Iterable, Union
 
+from PIL import Image
 from wai.logging import LOGGING_WARNING
 from wai.common.adams.imaging.locateobjects import LocatedObjects, LocatedObject
 from wai.common.geometry import Polygon, Point
 from seppl.variables import VariableSupporter, variable_list
 from seppl.io import locate_files
-from kasperl.api import Reader
+from kasperl.api import Reader, AnnotationsOnlyReader, add_annotations_only_reader_param
 from idc.api import ObjectDetectionData, locate_image
 
 
-class ROIObjectDetectionReader(Reader, VariableSupporter):
+class ROIObjectDetectionReader(Reader, AnnotationsOnlyReader, VariableSupporter):
 
     def __init__(self, source: Union[str, List[str]] = None, source_list: Union[str, List[str]] = None,
-                 suffix: str = "-rois.csv", resume_from: str = None,
+                 suffix: str = "-rois.csv", resume_from: str = None, annotations_only: bool = None,
                  logger_name: str = None, logging_level: str = LOGGING_WARNING):
         """
         Initializes the reader.
@@ -25,6 +27,8 @@ class ROIObjectDetectionReader(Reader, VariableSupporter):
         :type suffix: str
         :param resume_from: the file to resume from (glob)
         :type resume_from: str
+        :param annotations_only: whether to read only the annotations and not the images
+        :type annotations_only: bool
         :param logger_name: the name to use for the logger
         :type logger_name: str
         :param logging_level: the logging level to use
@@ -35,6 +39,7 @@ class ROIObjectDetectionReader(Reader, VariableSupporter):
         self.source_list = source_list
         self.suffix = suffix
         self.resume_from = resume_from
+        self.annotations_only = annotations_only
         self._inputs = None
         self._current_input = None
 
@@ -68,6 +73,7 @@ class ROIObjectDetectionReader(Reader, VariableSupporter):
         parser.add_argument("-I", "--input_list", type=str, help="Path to the text file(s) listing the CSV files to use; " + variable_list(obj=self), required=False, nargs="*")
         parser.add_argument("--resume_from", type=str, help="Glob expression matching the file to resume from, e.g., '*/012345-rois.csv'", required=False)
         parser.add_argument("-s", "--suffix", metavar="SUFFIX", type=str, default="-rois.csv", help="The suffix used by the ROI CSV files.", required=False)
+        add_annotations_only_reader_param(parser)
         return parser
 
     def _apply_args(self, ns: argparse.Namespace):
@@ -82,6 +88,7 @@ class ROIObjectDetectionReader(Reader, VariableSupporter):
         self.source_list = ns.input_list
         self.suffix = ns.suffix
         self.resume_from = ns.resume_from
+        self.annotations_only = ns.annotations_only
 
     def generates(self) -> List:
         """
@@ -99,6 +106,8 @@ class ROIObjectDetectionReader(Reader, VariableSupporter):
         super().initialize()
         if self.suffix is None:
             raise Exception("No suffix defined!")
+        if self.annotations_only is None:
+            self.annotations_only = False
         self._inputs = None
 
     def read(self) -> Iterable:
@@ -116,10 +125,23 @@ class ROIObjectDetectionReader(Reader, VariableSupporter):
         self.session.current_input = self._current_input
         self.logger().info("Reading from: " + str(self.session.current_input))
 
-        image = locate_image(self.session.current_input, suffix=self.suffix)
-        if image is None:
-            self.logger().warning("No associated image found: %s" % self._current_input)
-            return None
+        if self.annotations_only:
+            image = None
+            image_name = locate_image(self._current_input)
+            if image_name is None:
+                # create fake
+                image_name = os.path.splitext(os.path.basename(self._current_input))[0] + ".jpg"
+            else:
+                # strip path
+                image_name = os.path.basename(image_name)
+            pil_image = Image.new("RGB", (1, 1))
+        else:
+            image = locate_image(self.session.current_input, suffix=self.suffix)
+            image_name = None
+            pil_image = None
+            if image is None:
+                self.logger().warning("No associated image found: %s" % self._current_input)
+                return None
 
         with open(self.session.current_input, "r") as fp:
             reader = csv.DictReader(fp)
@@ -170,7 +192,7 @@ class ROIObjectDetectionReader(Reader, VariableSupporter):
 
         self._current_input = None
 
-        yield ObjectDetectionData(source=image, annotation=annotations)
+        yield ObjectDetectionData(source=image, image_name=image_name, image=pil_image, annotation=annotations)
         return None
 
     def has_finished(self) -> bool:

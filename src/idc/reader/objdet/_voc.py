@@ -2,20 +2,21 @@ import argparse
 import os
 from typing import List, Iterable, Union
 
+from PIL import Image
 from defusedxml import ElementTree
 from wai.logging import LOGGING_WARNING
 from wai.common.adams.imaging.locateobjects import LocatedObjects, LocatedObject
 from seppl.variables import VariableSupporter, variable_list
 from seppl.io import locate_files
-from kasperl.api import Reader
+from kasperl.api import Reader, AnnotationsOnlyReader, add_annotations_only_reader_param
 from idc.api import ObjectDetectionData, locate_image
 
 
-class VOCObjectDetectionReader(Reader, VariableSupporter):
+class VOCObjectDetectionReader(Reader, AnnotationsOnlyReader, VariableSupporter):
 
     def __init__(self, source: Union[str, List[str]] = None, source_list: Union[str, List[str]] = None,
                  image_rel_path: str = None, ignore_folder: bool = None, resume_from: str = None,
-                 logger_name: str = None, logging_level: str = LOGGING_WARNING):
+                 annotations_only: bool = None, logger_name: str = None, logging_level: str = LOGGING_WARNING):
         """
         Initializes the reader.
 
@@ -27,6 +28,8 @@ class VOCObjectDetectionReader(Reader, VariableSupporter):
         :type ignore_folder: bool
         :param resume_from: the file to resume from (glob)
         :type resume_from: str
+        :param annotations_only: whether to read only the annotations and not the images
+        :type annotations_only: bool
         :param logger_name: the name to use for the logger
         :type logger_name: str
         :param logging_level: the logging level to use
@@ -38,6 +41,7 @@ class VOCObjectDetectionReader(Reader, VariableSupporter):
         self.image_rel_path = image_rel_path
         self.ignore_folder = ignore_folder
         self.resume_from = resume_from
+        self.annotations_only = annotations_only
         self._inputs = None
         self._current_input = None
 
@@ -72,6 +76,7 @@ class VOCObjectDetectionReader(Reader, VariableSupporter):
         parser.add_argument("--resume_from", type=str, help="Glob expression matching the file to resume from, e.g., '*/012345.xml'", required=False)
         parser.add_argument("-r", "--image_rel_path", type=str, help="The relative path to use for the 'folder' property to locate the images.", required=False)
         parser.add_argument("--ignore_folder", action="store_true", help="Whether to ignore the 'folder' information from the XML when looking for the image.", required=False)
+        add_annotations_only_reader_param(parser)
         return parser
 
     def _apply_args(self, ns: argparse.Namespace):
@@ -87,6 +92,7 @@ class VOCObjectDetectionReader(Reader, VariableSupporter):
         self.image_rel_path = ns.image_rel_path
         self.resume_from = ns.resume_from
         self.ignore_folder = ns.ignore_folder
+        self.annotations_only = ns.annotations_only
 
     def generates(self) -> List:
         """
@@ -106,6 +112,8 @@ class VOCObjectDetectionReader(Reader, VariableSupporter):
             self.image_rel_path = ""
         if self.ignore_folder is None:
             self.ignore_folder = False
+        if self.annotations_only is None:
+            self.annotations_only = False
         self._inputs = None
 
     def read(self) -> Iterable:
@@ -122,20 +130,34 @@ class VOCObjectDetectionReader(Reader, VariableSupporter):
         self.logger().info("Reading from: " + str(self.session.current_input))
 
         xml = ElementTree.parse(self.session.current_input)
-        parts = [os.path.dirname(self.session.current_input)]
-        if len(self.image_rel_path) > 0:
-            parts.append(self.image_rel_path)
-        if not self.ignore_folder:
-            parts.append(xml.findtext("folder"))
-        parts.append(xml.findtext("filename"))
-        img = os.path.join(*parts)
-        if not os.path.exists(img):
-            self.logger().warning("Failed to locate image based on information in XML, trying to locate.")
-            img = locate_image(self.session.current_input)
-            if img is None:
-                self.logger().warning("No corresponding image found for: %s" % self.session.current_input)
-                self._current_input = None
-                return None
+
+        if self.annotations_only:
+            img = None
+            image_name = locate_image(self._current_input)
+            if image_name is None:
+                # create fake
+                image_name = os.path.splitext(os.path.basename(self._current_input))[0] + ".jpg"
+            else:
+                # strip path
+                image_name = os.path.basename(image_name)
+            pil_image = Image.new("RGB", (1, 1))
+        else:
+            parts = [os.path.dirname(self.session.current_input)]
+            if len(self.image_rel_path) > 0:
+                parts.append(self.image_rel_path)
+            if not self.ignore_folder:
+                parts.append(xml.findtext("folder"))
+            parts.append(xml.findtext("filename"))
+            img = os.path.join(*parts)
+            image_name = None
+            pil_image = None
+            if not os.path.exists(img):
+                self.logger().warning("Failed to locate image based on information in XML, trying to locate.")
+                img = locate_image(self.session.current_input)
+                if img is None:
+                    self.logger().warning("No corresponding image found for: %s" % self.session.current_input)
+                    self._current_input = None
+                    return None
 
         lobjs = LocatedObjects()
         for obj in xml.findall("object"):
@@ -155,7 +177,7 @@ class VOCObjectDetectionReader(Reader, VariableSupporter):
             lobj = LocatedObject(x_min, y_min, x_max - x_min + 1, y_max - y_min + 1, **meta)
             lobjs.append(lobj)
 
-        yield ObjectDetectionData(source=str(img), annotation=lobjs)
+        yield ObjectDetectionData(source=str(img), image_name=image_name, image=pil_image, annotation=lobjs)
         return None
 
     def has_finished(self) -> bool:

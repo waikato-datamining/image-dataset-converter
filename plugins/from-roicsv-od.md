@@ -8,6 +8,7 @@ Loads the bounding box and/or polygon definitions from the associated ROI .csv f
 usage: from-roicsv-od [-h] [-l {DEBUG,INFO,WARNING,ERROR,CRITICAL}]
                       [-N LOGGER_NAME] [-i [INPUT ...]] [-I [INPUT_LIST ...]]
                       [--resume_from RESUME_FROM] [-s SUFFIX]
+                      [--annotations_only]
 
 Loads the bounding box and/or polygon definitions from the associated ROI .csv
 file.
@@ -33,6 +34,7 @@ options:
   -s SUFFIX, --suffix SUFFIX
                         The suffix used by the ROI CSV files. (default:
                         -rois.csv)
+  --annotations_only    Reads only the annotations. (default: False)
 ```
 
 Available variables:

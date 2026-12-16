@@ -7,7 +7,7 @@ Loads the bounding box and/or polygon definitions from the associated .json file
 ```
 usage: from-opex-od [-h] [-l {DEBUG,INFO,WARNING,ERROR,CRITICAL}]
                     [-N LOGGER_NAME] [-i [INPUT ...]] [-I [INPUT_LIST ...]]
-                    [--resume_from RESUME_FROM]
+                    [--resume_from RESUME_FROM] [--annotations_only]
 
 Loads the bounding box and/or polygon definitions from the associated .json
 file in OPEX format.
@@ -30,6 +30,7 @@ options:
   --resume_from RESUME_FROM
                         Glob expression matching the file to resume from,
                         e.g., '*/012345.json' (default: None)
+  --annotations_only    Reads only the annotations. (default: False)
 ```
 
 Available variables:

@@ -8,7 +8,7 @@ Loads the bounding box from the associated .xml file in PASCAL VOC format.
 usage: from-voc-od [-h] [-l {DEBUG,INFO,WARNING,ERROR,CRITICAL}]
                    [-N LOGGER_NAME] [-i [INPUT ...]] [-I [INPUT_LIST ...]]
                    [--resume_from RESUME_FROM] [-r IMAGE_REL_PATH]
-                   [--ignore_folder]
+                   [--ignore_folder] [--annotations_only]
 
 Loads the bounding box from the associated .xml file in PASCAL VOC format.
 
@@ -35,6 +35,7 @@ options:
                         locate the images. (default: None)
   --ignore_folder       Whether to ignore the 'folder' information from the
                         XML when looking for the image. (default: False)
+  --annotations_only    Reads only the annotations. (default: False)
 ```
 
 Available variables:
