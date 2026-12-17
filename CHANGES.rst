@@ -38,8 +38,8 @@ Changelog
 - added support for data-formatters with `df-image-data` specifically for images
 - `from-voc-od` reader now has the `--ignore_folder` option to ignore the `folder` value from the XML file
 - using `seppl.variables` now
-- requires seppl>=0.3.1 now
-- requires kasperl>=0.0.2 now
+- requires seppl>=0.3.2 now
+- requires kasperl>=0.0.4 now
 - method `depth_to_grayscale` now creates copy of array first
 - removed pypfm dependency, using pillow>=10.3.0 now
 - added `discard-blurry` filter

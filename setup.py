@@ -31,8 +31,8 @@ setup(
     packages=find_namespace_packages(where='src'),
     install_requires=[
         "setuptools",
-        "seppl>=0.3.1",
-        "kasperl>=0.0.2",
+        "seppl>=0.3.2",
+        "kasperl>=0.0.4",
         "wai_logging",
         "wai_common>=0.0.45",
         "pillow>=10.3.0",
